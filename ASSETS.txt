@@ -1,0 +1,73 @@
+Fern Terrace walkthrough
+
+The design images in media are resized copies of the approved Fern Terrace concepts in the project. The site coordinates refer to the project brief and the interpreted green mark in the digital survey. Interior geometry and presentation planting are concept placements.
+
+Three.js 0.160.1 is distributed under the MIT license. See vendor/three.LICENSE.txt.
+Instrument Serif is distributed under the SIL Open Font License. See vendor/InstrumentSerif-OFL.txt.
+
+Surface photography: Poly Haven (CC0), natural_walnut_veneer, pine_bark, rustic_stone_wall and rough_linen.
+License: https://polyhaven.com/license
+Source set: https://github.com/Sam1983Aing/casa-serra/tree/b47b775fae642439e8d42d6201ab5d1677d67f99/assets/tex-1k
+Reduced WebP copies are embedded in media/garden-textures.js for offline use.
+The garden panorama and transparent tropical plant atlas were generated with ImageGen for this walkthrough. Architecture, landscaping geometry, section reveal, floor-plan drawing and guided routes were authored for Fern Terrace.
+
+PRODUCTION MODEL
+
+Fern Terrace.blend contains the house, garden, lighting, materials, 27 view cameras and seven animated cameras. The master uses Blender 4.5 LTS and Cycles. Photographic textures and the sky are packed. The House and garden scene groups the geometry by room and garden area. The dining and kitchen share a view to a planted light court. The pantry and laundry run along its west side. The Film scene holds seven shots across frames 1–528 at 24 fps. production/render.py renders any named room, all 27 cameras, or the camera film to a separate export directory.
+
+The interactive scene and Blender master share the same initial geometry and metre coordinates. Cycles adds individual lawn blades and traces indirect light and reflections. The browser loads optimized glTF geometry on demand, uses a directional shadow map, and renders close mirrors and wet paving into reflection textures. The material grain, opacity maps and environment light are embedded for offline use. The browser's named render mode displays the corresponding JPEG from media/renders. The settled exterior views have a daylight grade. The living, dining and kitchen views share a warmer midtone grade. The film uses the matching grade for each shot. Apply production/finish.py to a fresh export to reproduce the published colors. The design-image mode displays the original concept reference. Look around 360° opens a six-face Cycles capture at the driveway, verandah, living room or rooftop BBQ camera. Each panorama is rendered from the same position as its named view and supports dragging, arrow keys and wheel zoom. Use ?room=living&view=panorama to open a panorama directly.
+
+Watch the film plays the seven edited camera moves. Explore in 3D opens the garden approach from the right-hand driveway. The site drawing and entrance gate are the first two entries in the view index. Play tour continues from the selected viewpoint through the main stops and detail views. View room renders opens the Cycles gallery without loading the interactive model. A direct room link accepts ?room=living for live 3D and ?room=living&view=render for the still. The camera reference is also the JPEG name in media/renders.
+
+Three.js loaders, the Reflector and a BufferGeometryUtils routine are from the official Three.js project. The vendor MIT license covers them.
+
+Additional Poly Haven models and source IDs, provided under CC0
+https://polyhaven.com/license
+  Trees and groundcover — island_tree_02, tree_small_02, fern_02, periwinkle_plant, grass_bermuda_01
+  Stone — rock_moss_set_01
+  Potted plants — potted_plant_01, potted_plant_02
+  Furniture and dressing — modern_arm_chair_01, side_table_01, modern_ceiling_lamp_01, ceramic_vase_02, wooden_bowl_01, wicker_basket_01, throw_pillows_01
+  Material source IDs — brick_wall_001, concrete_floor_02, grass_ground, gravel_floor_02, natural_walnut_veneer, oak_wood_planks, poly_wool_herringbone, rough_linen, rustic_stone_wall, slate_floor_02, white_stucco, wood_textured_concrete
+  Individual asset pages use https://polyhaven.com/a/ followed by the source ID.
+  Directional lighting reference and environment source set: https://github.com/Sam1983Aing/casa-serra/tree/main/assets
+
+DESIGN AND ASSET REGISTER
+
+References are in three sibling project folders. Four Views refers to “Fern terrace - four views”, Rooms refers to “Fern terrace - room tour”, and Charcoal refers to “Fern terrace - charcoal interiors”. The approved exterior and revised charcoal interior boards supplied the visual direction. For each entry below, the camera name matches the view index.
+
+Site plan — Four Views 01 and the green-marked survey. Front-right gate, long driveway, house at rear, porch, carport and rear garden.
+Entrance gate — Rooms 01, upper left. Timber gate in its open position, stone piers, wall lanterns and threshold.
+Garden approach — Four Views 02. Staggered stone paving, small path lights, canopy trees, planted boulders and buffalo-grass lawn.
+Corner verandah — Four Views 03. Teak soffit and posts, sheltered cushioned seat, side table, reading lamp and view back toward the gate.
+Living room — Charcoal 00 and 01. Garden sliders, curtains and track, upholstered sofa and throw, reading chair, rug, timber coffee table, artwork, books and lamp.
+Main suite — Charcoal 02 and Rooms 04. Double bed, layered bedding, grooved timber headboard, bedside lamps, prints, ceiling fan and opening to the dressing room.
+The duvet and folded runner were simulated on a mattress of the modeled bed's dimensions. Their settled geometry is shared between the browser and the Blender scene.
+Bedroom 2 — Charcoal 02. Fitted wardrobe, seated makeup mirror and stool, queen bed, bedside tables and garden-side window.
+Bedroom 3 — Charcoal 02. Separate guest suite with graphite bedding, wardrobe, makeup ledge with stool, fan and two prints.
+Dining & kitchen — Charcoal 00 and 01. L-shaped cabinetry, hob and hood, sink and arched tap, refrigerator, breakfast ledge, stools and pendants.
+Rear patio — Rooms 02, lower right. Paved terrace, cushioned bench, small table, cup and planting beside the kitchen passage.
+Rooftop BBQ — Four Views 04 and Rooms 06. Timber pergola, dining set, stainless grill with lid and controls, planted edge and open railing.
+Family lounge — Charcoal 01 and Rooms 02. Separate two-seater, TV, low media shelf, books and lamp.
+Walk-in dressing — Charcoal 02. Open garment rail, hanging clothes, shelves, wicker basket, seated counter, mirror and stool.
+Main ensuite — Charcoal 03. Floating timber vanity, formed basin, mirror, toilet, glass shower, shower head and recessed shelf.
+Bedroom 2 ensuite — Charcoal 03. Pale grey surfaces, vanity with basin, mirror, shower screen, mixer, shower niche and WC.
+Bedroom 3 ensuite — Charcoal 03. Smoky grey finishes, timber vanity, mirror, shower screen, toiletry shelf and WC.
+Powder room — Charcoal 03. Compact WC and vanity with mirror, high light opening and hand basin.
+Pantry and store — Charcoal 04, left. Two runs of shelves, pantry jars, basket storage and high window.
+Utility and laundry — Charcoal 04, right. Front-loading washer, worktop, utility sink, drying rail, hangers and hamper.
+Front garden — Rooms 01, upper right. Curved beds, lawn clearing, sculptural tree, fern and periwinkle groupings, boulders and pink bougainvillea.
+Entrance porch — Rooms 01, lower left. Recessed timber door, hardware, grey stone cladding, timber-lined canopy, steps and wall sconces.
+Two-car carport — Rooms 01, lower right. Separate slim canopy, open posts and two tandem car positions on the driveway.
+Dining area — Charcoal 01. Six-seat timber table, woven cane-back chairs, place settings, central vase, ribbed pendant and brick screen.
+Side garden — Rooms 05, lower right. Secondary stepping stones, narrow fern border and lightweight planted family-side fence.
+Rear garden — Rooms 06, upper left. Short garden path, planted terrace edge, ferns and taller canopy trees.
+Terrace stair — Rooms 06, upper right. External service-side stair with treads, handrail and roof landing. The model uses a straight run.
+Rooftop lounge — Rooms 06, lower right. Cushioned timber seating, low table, lounge chair, planters and open views beyond the rail.
+
+Concept decisions for review: the main suite is at the rear right. Two guest suites run along the same side and the shared rooms connect along the garden-facing side. The rear patio is reached by the passage beside the kitchen. These are proposed spatial relationships. Boundary position, levels, setbacks, structural design and final room dimensions require a measured architectural plan.
+
+
+The four flowering sprig textures in media/botanical-sprays.js were generated specifically for this model. Bent meshes attach the sprays to modeled canes. The live lawn uses the grass positions from the Cycles build. Sixteen scene-linear Cycles captures supply six-direction diffuse light measurements for the Three.js rooms. The desktop renderer also uses shadowed garden daylight, fixture lights and local reflections.
+The live house also uses a 3072-pixel Cycles lightmap for direct light and diffuse bounce on the walls, ceilings, floors, verandah and driveway. Each patch stays attached to its physical surface as the viewer moves. The garden, living, dining and kitchen use the film's display curves in the desktop model.
+On a WebXR-capable browser with a connected headset, Enter VR opens the stereoscopic model. The right trigger advances to the next room and the left trigger goes back. Use the headset system control to leave. The four Cycles panoramas use desktop or touch drag navigation.
+The mirrors use seven local Cycles reflections captured at the glass. Each eye sees the reflections shift with its position. On desktop the mirror in front of the viewer also reflects the live scene. The guided arrival stays on the right-hand driveway up to the front steps.

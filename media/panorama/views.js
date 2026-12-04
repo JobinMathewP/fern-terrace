@@ -1,0 +1,1 @@
+window.FernPanoramas=["approach","living","verandah","bbq"];

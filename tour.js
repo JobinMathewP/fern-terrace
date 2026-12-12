@@ -6,7 +6,10 @@
  let active=false,renderer,scene,camera,cut,raf=0,t=0,goal=0,selected=-1,detail=null,comparing=false,aerial=false,failed=false,modelReady=false;
  let headset=null, headsetAvailable=false;
  const headsetButton=$('headset');
- if(window.isSecureContext&&navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(value=>{headsetAvailable=value;updateMode()}).catch(()=>{});
+ const xrSupport=window.isSecureContext&&navigator.xr
+   ? navigator.xr.isSessionSupported('immersive-vr').catch(()=>false) : Promise.resolve(false);
+ xrSupport.then(value=>{headsetAvailable=value;updateMode()});
+ let lightweight=false;
  let lighting=null,modelsLoaded=false,refreshShadow=false,finishedView=false,starting=null;
  let yaw=0,pitch=0,dragging=null,prevTime=null,dirty=true,settled=false,hadShadows=false;
  let breezeTimer=0;
@@ -29,18 +32,29 @@
    if(modelReady||failed||starting)return;
    const status=$('asset-status');status.hidden=false;status.textContent='Preparing the furnished model';
    const sources=['garden-textures','surfaces','treeline','bed-linen','botanical-sprays','room-light','mown-lawn','surface-light','mirror-captures'];
-   starting=Promise.all(sources.map(name=>new Promise((resolve,reject)=>{
-     const script=document.createElement('script');script.onload=resolve;script.onerror=['surface-light','mirror-captures'].includes(name)?resolve:reject;
-     script.src='media/'+name+'.js';document.head.appendChild(script);
-   }))).then(()=>{startRenderer();size();updateMode();wake()}).catch(()=>{
+   starting=xrSupport.then(async supported=>{
+     lightweight=supported || /OculusBrowser/i.test(navigator.userAgent);
+     if(lightweight){
+       const model=await new THREE.GLTFLoader().loadAsync('media/quest-house.glb');
+       startRenderer(model.scene);
+     }else{
+       await Promise.all(sources.map(name=>new Promise((resolve,reject)=>{
+         const script=document.createElement('script');script.onload=resolve;script.onerror=['surface-light','mirror-captures'].includes(name)?resolve:reject;
+         script.src='media/'+name+'.js';document.head.appendChild(script);
+       })));
+       startRenderer();
+     }
+     size();updateMode();wake();
+   }).catch(error=>{
+      console.error('Walkthrough load failed',error);
       failed=true;status.hidden=true;updateMode();draw();
    });
  }
- function startRenderer(){
+ function startRenderer(questModel){
   if(modelReady||failed)return;
   try{
    const T=THREE;
-   renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+   renderer=new T.WebGLRenderer({antialias:!lightweight,alpha:false,powerPreference:'high-performance'});
    renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
      console.error('Walkthrough shader',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
      if(failed)return;
@@ -50,8 +64,48 @@
    const coarse=matchMedia('(pointer:coarse)').matches;
    nativeRatio=Math.min(devicePixelRatio||1,coarse?1.1:1.45);renderer.setPixelRatio(nativeRatio);
    renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.AgXToneMapping??T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;
+   const status=$('asset-status');
+   scene=new T.Scene();camera=new T.PerspectiveCamera(58,1,.09,180);
+   if(questModel){
+     scene.background=new T.Color(0xcbdce2);
+     scene.add(questModel);
+     renderer.toneMapping=T.NoToneMapping;
+     modelsLoaded=true;status.hidden=true;
+     // Upload the few baked textures before the user starts a tracked session.
+     const maps=new Set();
+     questModel.traverse(node=>{
+       if(node.isMesh){
+         node.updateMatrix();
+         node.matrixAutoUpdate=false;
+         if(node.material.transparent)node.material.forceSinglePass=true;
+         if(node.material.map)maps.add(node.material.map);
+       }
+     });
+     for(const map of maps)renderer.initTexture(map);
+   }else{
+     buildDetailedScene(T,coarse,status);
+   }
+   cut=new T.Plane(new T.Vector3(0,-1,0),1.2);renderer.clippingPlanes=[cut];
+   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=!lightweight;modelReady=true;
+   if(lightweight)renderer.compile(scene,camera);
+   headset=FT.headset(renderer,scene,headsetButton,{
+     current:()=>detail===null?S[Math.round(t)]:FT.details[detail],
+     enter(){status.hidden=true;stopPlayback();leg=null;panorama.close();clearTimeout(breezeTimer);
+       if(raf)cancelAnimationFrame(raf);raf=0;cut.constant=110;if(!lightweight)FT.inkProgress.value=12;
+       renderer.setRenderTarget(null);renderer.shadowMap.needsUpdate=!lightweight;},
+     place(room){
+       camera.position.copy(vec(room.eye));lighting?.update(4,null,room);lighting?.immersive?.();
+     },
+     leave(room){renderer.toneMappingExposure=1.06;const stop=S.findIndex(s=>s.ref===room.ref);
+       if(stop>=0)go(stop,true);else openDetail(FT.details.findIndex(s=>s.ref===room.ref));size();updateMode();wake();},
+     message(text){status.textContent=text;status.hidden=false;}
+   });
+   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;modelReady=false;updateMode();draw();});
+  }catch(err){console.error('3D initialization:',err);failed=true;$('asset-status').hidden=true;updateMode()}
+ }
+ function buildDetailedScene(T,coarse,status){
    renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
-   scene=new T.Scene();scene.background=new T.Color(0xd1d8cb);scene.fog=new T.FogExp2(0xc3c8ae,.0062);
+   scene.background=new T.Color(0xd1d8cb);scene.fog=new T.FogExp2(0xc3c8ae,.0062);
    FT.textureReady=(geometry=false)=>{if(geometry)refreshShadow=true;dirty=true;wake()};
    new T.TextureLoader().load(FernTreeline,map=>{
      map.colorSpace=T.SRGBColorSpace;map.wrapS=T.MirroredRepeatWrapping;map.repeat.set(3,1);map.anisotropy=4;
@@ -62,7 +116,6 @@
      hdr.mapping=T.EquirectangularReflectionMapping;scene.environment=hdr;scene.background=new T.Color(0xd8dedf);
      scene.backgroundBlurriness=.065;scene.backgroundIntensity=.58;FT.textureReady();
    });
-   camera=new T.PerspectiveCamera(58,1,.09,180);
    scene.add(new T.HemisphereLight(0xdde8ef,0x8c7359,.42));
    const sun=new T.DirectionalLight(0xffd4a0,4.35);sun.position.set(-11,18,3);sun.target.position.set(7,0,-28);scene.add(sun,sun.target);
    sun.castShadow=true;sun.shadow.mapSize.set(coarse?2048:4096,coarse?2048:4096);
@@ -72,25 +125,9 @@
    const allowSurfaceLight=renderer.capabilities.maxVertexTextures>0&&(renderer.capabilities.isWebGL2||renderer.extensions.has('OES_texture_float'));
    const library=FT.assetLibrary(scene),kit=FT.makeKit(scene,allowSurfaceLight);kit.place=library.place;
    FT.landscape(kit);FT.house(kit);kit.finish(true);FT.mownLawn(scene,coarse);lighting=FT.lighting(renderer,scene,camera,coarse);
-   const status=$('asset-status');status.hidden=false;status.textContent='Preparing the furnished model';
+   status.hidden=false;status.textContent='Preparing the furnished model';
    FT.onAssetProgress=(count,total)=>{status.textContent='Loading materials and objects · '+count+' / '+total};
    library.load().then(()=>{modelsLoaded=true;status.hidden=true;updateMode();FT.textureReady(true);}).catch(err=>{failed=true;status.hidden=true;console.error('Detailed 3D objects:',err);updateMode();wake();});
-   cut=new T.Plane(new T.Vector3(0,-1,0),1.2);renderer.clippingPlanes=[cut];
-   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;modelReady=true;
-   headset=FT.headset(renderer,scene,headsetButton,{
-     current:()=>detail===null?S[Math.round(t)]:FT.details[detail],
-     enter(){stopPlayback();leg=null;panorama.close();clearTimeout(breezeTimer);
-       if(raf)cancelAnimationFrame(raf);raf=0;cut.constant=110;FT.inkProgress.value=12;
-       renderer.setRenderTarget(null);renderer.shadowMap.needsUpdate=true;},
-     place(room){
-       camera.position.copy(vec(room.eye));lighting.update(4,null,room);lighting.immersive?.();
-     },
-     leave(room){renderer.toneMappingExposure=1.06;const stop=S.findIndex(s=>s.ref===room.ref);
-       if(stop>=0)go(stop,true);else openDetail(FT.details.findIndex(s=>s.ref===room.ref));size();updateMode();wake();},
-     message(text){status.textContent=text;status.hidden=false;}
-   });
-   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;modelReady=false;updateMode();draw();});
-  }catch(err){console.error('3D initialization:',err);failed=true;$('asset-status').hidden=true;updateMode()}
  }
  let width=0,height=0;
  function size(){if(!active)return;const b=stage.getBoundingClientRect();width=b.width;height=b.height;
@@ -129,18 +166,18 @@
  function draw(){
    if(!active||panorama.active||headset?.presenting)return;
    if(modelReady&&modelsLoaded&&!failed&&!comparing&&!finishedView){
-     FT.breeze.value=reduced?0:performance.now()*.001;
+     if(!lightweight)FT.breeze.value=reduced?0:performance.now()*.001;
      const p=aerial?{eye:vec([8.6,20.60,Math.max(55,startHeight())]),at:vec([8.6,20.72,0]),fov:48}:pose();camera.position.copy(p.eye);
      const roll=aerial?0:1.-smooth(Math.min(1,t/.60));
      camera.up.set(-roll,1.-roll,.0001).normalize();camera.lookAt(p.at);camera.rotateY(yaw);camera.rotateX(pitch);
      camera.fov=p.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld();
      cut.constant=aerial?110:t<.81?1.20+smooth(Math.min(1,t/.76))*17:110;
-     FT.inkProgress.value=aerial||detail!==null?12:t;
+     if(!lightweight)FT.inkProgress.value=aerial||detail!==null?12:t;
      if(refreshShadow||((aerial||t>=.76)&&!hadShadows)){renderer.shadowMap.needsUpdate=true;refreshShadow=false;if(t>=.76||aerial)hadShadows=true;}
-     lighting.update(t,detail);
+     lighting?.update(t,detail);
      const alpha=aerial?0:1.-smooth(Math.min(1,t/.30));
      if(alpha>.001){siteSheet();plan.style.opacity=String(alpha);plan.hidden=false}else plan.hidden=true;
-     if(alpha<.999)lighting.render(t);
+     if(alpha<.999){if(lightweight)renderer.render(scene,camera);else lighting.render(t);}
    }else{plan.style.opacity='1';plan.hidden=comparing||finishedView||Math.round(t)>0;if(!plan.hidden)siteSheet();}
  }
  function updateMode(){
@@ -208,7 +245,7 @@
   if(!document.hidden&&(autoplay||Math.abs(t-goal)>.00001)){if(!raf)raf=requestAnimationFrame(tick)}else if(!settled){settled=true;updateMode()}
   clearTimeout(breezeTimer);
   const garden=t>=.99&&(t<=3.05||t>=8.98);
-  if(!raf&&garden&&modelsLoaded&&!reduced&&!document.hidden&&!drawer.open&&!comparing&&!finishedView&&!failed&&!panorama.active){
+  if(!raf&&!lightweight&&garden&&modelsLoaded&&!reduced&&!document.hidden&&!drawer.open&&!comparing&&!finishedView&&!failed&&!panorama.active){
     breezeTimer=setTimeout(wake,86);
   }
  }
